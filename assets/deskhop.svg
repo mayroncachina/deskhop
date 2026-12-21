@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1280" width="1280" height="1280" role="img" aria-labelledby="title">
+  <title id="title">Deskhop</title>
+  <defs>
+    <linearGradient id="rear" x2="0" y2="1">
+      <stop stop-color="#351abb"/>
+      <stop offset="1" stop-color="#3015b1"/>
+    </linearGradient>
+    <linearGradient id="active" gradientUnits="userSpaceOnUse" x1="432" y1="1000" x2="1010" y2="280">
+      <stop stop-color="#0046ff"/>
+      <stop offset=".52" stop-color="#009aff"/>
+      <stop offset="1" stop-color="#00ecf7"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#rear)" d="M146 194H796Q897 194 897 295V648Q897 748 796 748H560Q560 799 596 799H668A37 37 0 0 1 668 873H144A37 37 0 0 1 144 799H166Q195 799 195 748H146Q45 748 45 648V295Q45 194 146 194Z"/>
+  <path fill="url(#active)" d="M384 364H1099C1162 364 1210 412 1210 475V860C1210 922 1162 970 1099 970H808Q808 1027 842 1027H913A38 38 0 0 1 913 1103H523A38 38 0 0 1 523 1027H598Q632 1027 632 970H384C321 970 272 922 272 860V475C272 412 321 364 384 364Z"/>
+  <path fill="#fff" d="M393 826C504 668 691 547 901 570L892 544C882 515 905 491 934 501C980 516 1050 560 1085 586C1104 600 1102 623 1084 638L939 739C911 758 877 741 887 704L902 662C716 639 567 726 442 861C419 887 376 862 393 826Z"/>
+</svg>
