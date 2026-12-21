@@ -10,7 +10,15 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="Deskhop on the Windows 11 taskbar, showing the apps open on desktop 1">
+  <a href="https://github.com/mayroncachina/deskhop/releases/latest"><img src="https://img.shields.io/github/v/release/mayroncachina/deskhop?sort=semver" alt="Latest release"></a>
+  <a href="https://github.com/mayroncachina/deskhop/releases"><img src="https://img.shields.io/github/downloads/mayroncachina/deskhop/total" alt="Downloads"></a>
+  <img src="https://img.shields.io/badge/Windows-11-0078D4" alt="Windows 11">
+  <img src="https://img.shields.io/badge/.NET_Framework-4.x-512BD4?logo=dotnet&logoColor=white" alt=".NET Framework 4.x">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/mayroncachina/deskhop" alt="License: Apache 2.0"></a>
+</p>
+
+<p align="center">
+  <img src="docs/demo.gif" alt="Animation: hovering a monitor shows the apps on that desktop, clicking it switches desktops, a window is dragged onto monitor 3, and Alt+3 jumps there">
 </p>
 
 ## What you see
@@ -56,7 +64,12 @@ Windows already includes the C# compiler Deskhop needs, so there's nothing to in
 .\build.ps1
 ```
 
-The result is `dist\Deskhop.exe`. The app icon and logo PNG are generated from `assets\deskhop.svg` by `tools\make-icon.ps1`; you only need to run that if you change the logo.
+The result is `dist\Deskhop.exe`.
+
+Two scripts regenerate committed assets; you only need them when you change what they draw:
+
+- `tools\make-icon.ps1` builds the app icon and logo PNG from `assets\deskhop.svg`.
+- `tools\make-demo.ps1` renders `docs\demo.gif`, the animation above. It compiles the app's own drawing code, so the animation matches the real look.
 
 ## Requirements
 

@@ -235,7 +235,14 @@ class Theme
         }
         catch { }
         if (accent == Color.Empty) accent = t.Light ? Color.FromArgb(0, 95, 184) : Color.FromArgb(76, 194, 255);
+        return Build(t.Light, accent);
+    }
 
+    // A theme from fixed values (the demo animation uses the Windows defaults).
+    public static Theme Build(bool light, Color accent)
+    {
+        var t = new Theme();
+        t.Light = light;
         t.Accent = accent;
         double lum = (0.299 * accent.R + 0.587 * accent.G + 0.114 * accent.B) / 255;
         t.OnAccent = lum > 0.55 ? Color.FromArgb(0, 0, 0) : Color.White;
@@ -349,7 +356,7 @@ static class Apps
             if (string.IsNullOrEmpty(n) || n.Trim().Length == 0) n = file;
             n = n.Trim();
             // short names fit under the icon: "Google Chrome" becomes "Chrome"
-            foreach (var prefix in new[] { "Google ", "Microsoft ", "Mozilla " })
+            foreach (var prefix in new[] { "Google ", "Microsoft ", "Mozilla ", "Windows " })
                 if (n.Length > prefix.Length + 2 && n.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) { n = n.Substring(prefix.Length); break; }
         }
         nameCache[exe] = n;
@@ -512,10 +519,12 @@ class AppsPopup : Form
         Invalidate();
     }
 
-    protected override void OnPaint(PaintEventArgs e)
+    protected override void OnPaint(PaintEventArgs e) { Render(e.Graphics); }
+
+    // Draws the popup's content at (0,0); also used by the demo animation.
+    public void Render(Graphics g)
     {
         if (theme == null) return;
-        var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
         g.Clear(theme.PopBack);
@@ -867,6 +876,77 @@ class DialogButton : Control
     static Color Blend(Color a, Color b, double t)
     {
         return Color.FromArgb((int)(a.R * t + b.R * (1 - t)), (int)(a.G * t + b.G * (1 - t)), (int)(a.B * t + b.B * (1 - t)));
+    }
+}
+
+// ---------- The monitor drawing, shared by the bar and the demo animation ----------
+enum MonitorState { Current, Lit, Dark, Plus, Drop }
+
+static class MonitorArt
+{
+    public const float ScreenW = 26, ScreenH = 17, BarH = 40;
+
+    // hover highlight, matching the taskbar's own buttons
+    public static void DrawHover(Graphics g, Rectangle c, Theme theme, float scale)
+    {
+        Func<float, int> S = v => (int)Math.Round(v * scale);
+        using (var path = AppsPopup.RoundedRect(new Rectangle(c.X + S(1), c.Y + S(4), c.Width - S(2), c.Height - S(8)), S(4)))
+        using (var b = new SolidBrush(theme.InkA(theme.Light ? 16 : 20)))
+            g.FillPath(b, path);
+    }
+
+    // A tiny monitor: screen, neck and foot.
+    // Accent screen = you are here; lit screen = has windows; dark screen = empty.
+    public static void Draw(Graphics g, Rectangle cell, float screenW, string label, MonitorState st, Theme theme, float scale, Font font)
+    {
+        Func<float, float> SF = v => v * scale;
+        float sw = screenW, sh = (float)Math.Round(ScreenH * scale);
+        float neckH = SF(3), footH = SF(2);
+        float total = sh + neckH + footH;
+        float cx = cell.X + cell.Width / 2f;
+        float top = cell.Y + (cell.Height - total) / 2f;
+        var screen = new RectangleF(cx - sw / 2f, top, sw, sh);
+        float stroke = SF(1.5f);
+
+        Color frame, fill, text;
+        switch (st)
+        {
+            case MonitorState.Current: frame = theme.Accent; fill = theme.Accent; text = theme.OnAccent; break;
+            case MonitorState.Drop: frame = theme.Accent; fill = Color.FromArgb(90, theme.Accent); text = theme.InkA(255); break;
+            case MonitorState.Plus: frame = theme.InkA(110); fill = Color.Transparent; text = theme.InkA(170); break;
+            case MonitorState.Lit: frame = theme.InkA(200); fill = theme.InkA(theme.Light ? 40 : 52); text = theme.InkA(245); break;
+            default: frame = theme.InkA(120); fill = Color.Transparent; text = theme.InkA(150); break;
+        }
+
+        var inner = RectangleF.Inflate(screen, -stroke / 2f, -stroke / 2f);
+        using (var path = AppsPopup.RoundedRectF(inner, SF(3)))
+        {
+            if (fill.A > 0)
+                using (var b = new SolidBrush(fill)) g.FillPath(b, path);
+            using (var pen = new Pen(frame, st == MonitorState.Drop ? SF(2) : stroke))
+            {
+                if (st == MonitorState.Plus) pen.DashPattern = new float[] { 2f, 1.6f };
+                g.DrawPath(pen, path);
+            }
+        }
+
+        // neck and foot
+        using (var b = new SolidBrush(frame))
+        {
+            g.FillRectangle(b, cx - SF(1.5f), screen.Bottom, SF(3), neckH);
+            using (var foot = AppsPopup.RoundedRectF(new RectangleF(cx - SF(6), screen.Bottom + neckH, SF(12), footH), footH / 2f))
+                g.FillPath(b, foot);
+        }
+
+        using (var sf = new StringFormat(StringFormatFlags.NoWrap))
+        using (var b = new SolidBrush(text))
+        {
+            sf.Alignment = StringAlignment.Center;
+            sf.LineAlignment = StringAlignment.Center;
+            sf.Trimming = StringTrimming.EllipsisCharacter;
+            var tr = new RectangleF(screen.X + SF(2), screen.Y + SF(0.5f), screen.Width - SF(4), screen.Height);
+            g.DrawString(label, font, b, tr, sf);
+        }
     }
 }
 
@@ -1336,67 +1416,15 @@ class Bar : Form
             var c = cells[i];
             bool plus = i == desktops.Count;
 
-            // hover highlight, matching the taskbar's own buttons
-            if (i == hover && !mouseDown)
-                using (var path = AppsPopup.RoundedRect(new Rectangle(c.X + S(1), c.Y + S(4), c.Width - S(2), c.Height - S(8)), S(4)))
-                using (var b = new SolidBrush(theme.InkA(theme.Light ? 16 : 20)))
-                    g.FillPath(b, path);
+            if (i == hover && !mouseDown) MonitorArt.DrawHover(g, c, theme, scale);
 
-            DrawMonitor(g, c, i, plus);
-        }
-    }
-
-    // A tiny monitor: screen, neck and foot.
-    // Accent screen = you are here; lit screen = has windows; dark screen = empty.
-    void DrawMonitor(Graphics g, Rectangle cell, int i, bool plus)
-    {
-        float sw = ScreenWidthFor(i), sh = ScreenH;
-        float neckH = SF(3), footH = SF(2);
-        float total = sh + neckH + footH;
-        float cx = cell.X + cell.Width / 2f;
-        float top = cell.Y + (cell.Height - total) / 2f;
-        var screen = new RectangleF(cx - sw / 2f, top, sw, sh);
-        float stroke = SF(1.5f);
-
-        bool cur = !plus && i == current;
-        bool drop = !plus && i == dropHover;
-        bool on = !plus && i < windowsPerDesktop.Count && windowsPerDesktop[i].Count > 0;
-
-        Color frame, fill, text;
-        if (cur) { frame = theme.Accent; fill = theme.Accent; text = theme.OnAccent; }
-        else if (drop) { frame = theme.Accent; fill = Color.FromArgb(90, theme.Accent); text = theme.InkA(255); }
-        else if (plus) { frame = theme.InkA(110); fill = Color.Transparent; text = theme.InkA(170); }
-        else if (on) { frame = theme.InkA(200); fill = theme.InkA(theme.Light ? 40 : 52); text = theme.InkA(245); }
-        else { frame = theme.InkA(120); fill = Color.Transparent; text = theme.InkA(150); }
-
-        var inner = RectangleF.Inflate(screen, -stroke / 2f, -stroke / 2f);
-        using (var path = AppsPopup.RoundedRectF(inner, SF(3)))
-        {
-            if (fill.A > 0)
-                using (var b = new SolidBrush(fill)) g.FillPath(b, path);
-            using (var pen = new Pen(frame, drop ? SF(2) : stroke))
-            {
-                if (plus) pen.DashPattern = new float[] { 2f, 1.6f };
-                g.DrawPath(pen, path);
-            }
-        }
-
-        // neck and foot
-        using (var b = new SolidBrush(frame))
-        {
-            g.FillRectangle(b, cx - SF(1.5f), screen.Bottom, SF(3), neckH);
-            using (var foot = AppsPopup.RoundedRectF(new RectangleF(cx - SF(6), screen.Bottom + neckH, SF(12), footH), footH / 2f))
-                g.FillPath(b, foot);
-        }
-
-        using (var sf = new StringFormat(StringFormatFlags.NoWrap))
-        using (var b = new SolidBrush(text))
-        {
-            sf.Alignment = StringAlignment.Center;
-            sf.LineAlignment = StringAlignment.Center;
-            sf.Trimming = StringTrimming.EllipsisCharacter;
-            var tr = new RectangleF(screen.X + SF(2), screen.Y + SF(0.5f), screen.Width - SF(4), screen.Height);
-            g.DrawString(Label(i), numberFont, b, tr, sf);
+            MonitorState st;
+            if (plus) st = MonitorState.Plus;
+            else if (i == current) st = MonitorState.Current;
+            else if (i == dropHover) st = MonitorState.Drop;
+            else if (i < windowsPerDesktop.Count && windowsPerDesktop[i].Count > 0) st = MonitorState.Lit;
+            else st = MonitorState.Dark;
+            MonitorArt.Draw(g, c, ScreenWidthFor(i), Label(i), st, theme, scale, numberFont);
         }
     }
 
