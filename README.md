@@ -78,7 +78,8 @@ Two scripts regenerate committed assets; you only need them when you change what
 
 ## How it works
 
-- **Switching desktops** sends the same `Win + Ctrl + ←/→` shortcut you'd press yourself, so it uses Windows' own animation and never fights with it.
+- **Switching to the next or previous desktop** sends the same `Win + Ctrl + ←/→` shortcut you'd press yourself, so it uses Windows' own animation.
+- **Jumping further** goes straight to the desktop you picked, without passing through the ones in between. It uses the same internal interface as moving windows (below); if a Windows update breaks it, Deskhop falls back to the shortcut, one desktop at a time.
 - **Desktop list, names and the current desktop** are read from Explorer's registry keys under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops`.
 - **Which windows live on which desktop** comes from the documented `IVirtualDesktopManager` API.
 - **Moving another program's window** has no public API on Windows. Deskhop uses Explorer's internal `IVirtualDesktopManagerInternal` interface, which Microsoft changes between major Windows releases. If a Windows update breaks it, Deskhop tells you it couldn't move the window, and everything else keeps working.
