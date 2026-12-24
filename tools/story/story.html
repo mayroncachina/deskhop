@@ -11,7 +11,8 @@
 // Vertical promo for Instagram Stories. Open this file to preview it (loops, no sound);
 // tools\make-story.ps1 exports it to dist\deskhop-story.mp4 with sound.
 //
-// make-story.ps1 -Gif exports the same story, landscape and in English, to docs\demo.gif (README).
+// make-story.ps1 -Gif exports the same story, landscape, for the READMEs:
+// docs\demo.pt.gif in Portuguese and docs\demo.gif in English.
 //
 // The idea: the white arrow in the logo is a hop, so things travel in arcs, and each
 // desktop owns one color of the logo. Hopping to a desktop floods the frame with its color.
@@ -622,15 +623,16 @@ function gifEncoder(w, h) {
   };
 }
 function useEnglish() { HEADLINES.forEach((h, i) => h.lines = EN.headlines[i]); for (const k in EN.apps) APPS[k].name = EN.apps[k]; Object.assign(TXT, EN.txt); }
-async function exportGif() {
-  useEnglish(); soft = 0; const cv = new OffscreenCanvas(GW, GH), ctx = cv.getContext('2d', { alpha: false, willReadFrequently: true }), g = gifEncoder(GW, GH), N = Math.round(GLEN * GFPS);
+async function exportGifs() { const pt = await exportGif('demo.pt.gif', 'gif-pt.png'); useEnglish(); return pt + '; ' + await exportGif('demo.gif', 'gif-en.png'); }
+async function exportGif(file, preview) {
+  soft = 0; const cv = new OffscreenCanvas(GW, GH), ctx = cv.getContext('2d', { alpha: false, willReadFrequently: true }), g = gifEncoder(GW, GH), N = Math.round(GLEN * GFPS);
   for (let i = 0; i < N; i++) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; gifFrame(ctx, Math.min(i / GFPS, toVideo(18.59))); g.add(ctx.getImageData(0, 0, GW, GH).data, 100 / GFPS); }
-  const data = g.end(); await post('demo.gif', data);
+  const data = g.end(); await post(file, data);
   // read the finished file back and show a few moments
   const dec = new ImageDecoder({ data, type: 'image/gif' }); await dec.tracks.ready; const n = dec.tracks.selectedTrack.frameCount, times = [];
   const s = new OffscreenCanvas(3 * 520, 4 * 280), sx = s.getContext('2d'), want = [1.2, 2.2, 3.6, 5, 7.25, 8.3, 11.5, 13.6, 17.3, 18.8, 20, 22]; let at = 0;
   for (let i = 0; i < n; i++) { const { image } = await dec.decode({ frameIndex: i }); const end = at + image.duration / 1e6; want.forEach((t, k) => { if (t >= at && t < end) sx.drawImage(image, k % 3 * 520, Math.floor(k / 3) * 280, 520, 280); }); at = end; image.close(); }
-  await post('story-sheet.png', await s.convertToBlob({ type: 'image/png' }));
+  await post(preview, await s.convertToBlob({ type: 'image/png' }));
   return `${n} frames, ${at.toFixed(1)} s, ${Math.round(data.length / 1024)} KB`;
 }
 
@@ -728,7 +730,7 @@ async function sheet(times, fromVideo) {
 
 const q = new URLSearchParams(location.search);
 if (q.has('export') || q.has('sheet') || q.has('gif')) {
-  (q.has('gif') ? exportGif() : q.has('export') ? exportVideo() : sheet(q.get('sheet').split(',').map(Number), q.has('video')))
+  (q.has('gif') ? exportGifs() : q.has('export') ? exportVideo() : sheet(q.get('sheet').split(',').map(Number), q.has('video')))
     .then(m => post('done', m), e => post('done', 'ERROR ' + (e && e.stack || e)));
 } else {
   const ctx = document.getElementById('c').getContext('2d', { alpha: false }), t0 = performance.now();

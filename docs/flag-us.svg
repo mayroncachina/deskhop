@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 42" width="60" height="42" role="img" aria-label="United States">
+  <clipPath id="c"><rect width="60" height="42" rx="6"/></clipPath>
+  <g clip-path="url(#c)">
+    <rect width="60" height="42" fill="#fff"/>
+    <path d="M0 1.62H60M0 8.08H60M0 14.54H60M0 21.00H60M0 27.46H60M0 33.92H60M0 40.38H60" stroke="#b22234" stroke-width="3.23"/>
+    <rect width="27" height="22.62" fill="#3c3b6e"/>
+    <g fill="#fff"><circle cx="3.5" cy="4.0" r="1.2"/><circle cx="8.5" cy="4.0" r="1.2"/><circle cx="13.5" cy="4.0" r="1.2"/><circle cx="18.5" cy="4.0" r="1.2"/><circle cx="23.5" cy="4.0" r="1.2"/><circle cx="6.0" cy="8.9" r="1.2"/><circle cx="11.0" cy="8.9" r="1.2"/><circle cx="16.0" cy="8.9" r="1.2"/><circle cx="21.0" cy="8.9" r="1.2"/><circle cx="3.5" cy="13.8" r="1.2"/><circle cx="8.5" cy="13.8" r="1.2"/><circle cx="13.5" cy="13.8" r="1.2"/><circle cx="18.5" cy="13.8" r="1.2"/><circle cx="23.5" cy="13.8" r="1.2"/><circle cx="6.0" cy="18.7" r="1.2"/><circle cx="11.0" cy="18.7" r="1.2"/><circle cx="16.0" cy="18.7" r="1.2"/><circle cx="21.0" cy="18.7" r="1.2"/></g>
+  </g>
+</svg>
