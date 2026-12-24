@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/mayroncachina/deskhop/releases/latest"><img src="https://img.shields.io/github/v/release/mayroncachina/deskhop?sort=semver" alt="Latest release"></a>
+  <a href="https://github.com/mayroncachina/deskhop/actions/workflows/release.yml"><img src="https://github.com/mayroncachina/deskhop/actions/workflows/release.yml/badge.svg?branch=main" alt="Build status"></a>
   <a href="https://github.com/mayroncachina/deskhop/releases"><img src="https://img.shields.io/github/downloads/mayroncachina/deskhop/total" alt="Downloads"></a>
   <img src="https://img.shields.io/badge/Windows-11-0078D4" alt="Windows 11">
   <img src="https://img.shields.io/badge/.NET_Framework-4.x-512BD4?logo=dotnet&logoColor=white" alt=".NET Framework 4.x">
@@ -18,7 +19,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/demo.gif" alt="Animation: hovering a monitor shows the apps on that desktop, clicking it switches desktops, a window is dragged onto monitor 3, and Alt+3 jumps there">
+  <img src="docs/demo.gif" alt="Animation: windows piled on one screen spread over three desktops; clicking monitor 3 hops straight there; hovering a monitor shows its apps; a window is dragged onto another monitor; Alt + number does the same from the keyboard">
+</p>
+
+<p align="center">
+  <a href="https://github.com/mayroncachina/deskhop/releases/latest/download/Deskhop.exe"><img src="assets/download.svg" width="460" alt="Download Deskhop for Windows 11"></a>
 </p>
 
 ## What you see
@@ -48,11 +53,11 @@ Deskhop follows your Windows theme (light or dark) and accent color, hides itsel
 
 ## Install
 
-1. Download `Deskhop.exe` from [Releases](../../releases).
+1. [Download `Deskhop.exe`](https://github.com/mayroncachina/deskhop/releases/latest/download/Deskhop.exe). Older versions are in [Releases](../../releases).
 2. Put it in a folder of its own, for example `C:\Users\<you>\Deskhop`, and run it.
 3. Right-click the bar and choose **Start with Windows** if you want it at every login.
 
-It's a single executable of under 100 KB. No installer, no service, no dependencies beyond the .NET Framework 4.x that ships with Windows.
+It's a single executable of about 140 KB. No installer, no service, no dependencies beyond the .NET Framework 4.x that ships with Windows.
 
 Windows SmartScreen may warn about an unsigned app the first time. Choose **More info → Run anyway**, or build it yourself (below).
 
@@ -69,7 +74,11 @@ The result is `dist\Deskhop.exe`.
 Two scripts regenerate committed assets; you only need them when you change what they draw:
 
 - `tools\make-icon.ps1` builds the app icon and logo PNG from `assets\deskhop.svg`.
-- `tools\make-demo.ps1` renders `docs\demo.gif`, the animation above. It compiles the app's own drawing code, so the animation matches the real look.
+- `tools\make-story.ps1 -Gif` renders `docs\demo.gif`, the animation above. Without `-Gif` it exports the vertical video for social media to `dist\deskhop-story.mp4`. Both need Edge or Chrome.
+
+## Releases
+
+Every merge to `main` that changes the app builds it and publishes a [release](../../releases) with `Deskhop.exe` and the changelog. [git-cliff](https://git-cliff.org) picks the version and writes the notes from the commit messages, which follow [Conventional Commits](https://www.conventionalcommits.org): `fix:` raises the last number, `feat:` the middle one, and `feat!:` the first.
 
 ## Requirements
 
