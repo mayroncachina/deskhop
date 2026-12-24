@@ -3,7 +3,7 @@
 #   .\tools\make-story.ps1                        full video, 1080x1920
 #   .\tools\make-story.ps1 -Sheet 0.5,3,6.2       only dist\story-sheet.png with those moments
 #   .\tools\make-story.ps1 -Sheet 0.5,3 -FromVideo   same, read back from the finished mp4
-#   .\tools\make-story.ps1 -Gif                   docs\demo.gif for the README (landscape, English)
+#   .\tools\make-story.ps1 -Gif                   docs\demo.pt.gif and docs\demo.gif (English) for the READMEs
 param([double[]]$Sheet, [switch]$FromVideo, [switch]$Gif)
 $ErrorActionPreference = 'Stop'
 
@@ -35,7 +35,7 @@ $proc = Start-Process $browser -PassThru -ArgumentList '--headless=new', '--no-f
 
 # The page may only fetch these two, and save these names.
 $readable = @{ '/' = @("$PSScriptRoot\story\story.html", 'text/html; charset=utf-8'); '/dist/deskhop-story.mp4' = @("$dist\deskhop-story.mp4", 'video/mp4') }
-$writable = @{ "deskhop-story.mp4" = $dist; "story-sheet.png" = $dist; "demo.gif" = "$root\docs" }
+$writable = @{ "deskhop-story.mp4" = $dist; "story-sheet.png" = $dist; "demo.gif" = "$root\docs"; "demo.pt.gif" = "$root\docs"; "gif-pt.png" = $dist; "gif-en.png" = $dist }
 $result = $null
 $deadline = (Get-Date).AddMinutes(9)
 try {
