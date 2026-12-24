@@ -34,7 +34,7 @@ interface IVirtualDesktopManager
 [ComImport, Guid("aa509086-5ca9-4c25-8f95-589d3c07b48a")]
 class VirtualDesktopManagerClass { }
 
-// ---------- Undocumented Explorer API (Windows 11 24H2+), only used to move other programs' windows ----------
+// ---------- Undocumented Explorer API (Windows 11 24H2+), used to move other programs' windows and to jump straight to a desktop ----------
 [ComImport, Guid("6D5140C1-7436-11CE-8034-00AA006009FA"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IShellServiceProvider { [PreserveSig] int QueryService(ref Guid service, ref Guid riid, [MarshalAs(UnmanagedType.IUnknown)] out object obj); }
 
@@ -52,6 +52,8 @@ interface IVirtualDesktopManagerInternal
     [PreserveSig] int CanViewMoveDesktops(IntPtr view, out int can);
     [PreserveSig] int GetCurrentDesktop(out IVirtualDesktop d);
     [PreserveSig] int GetDesktops(out IObjectArray a);
+    [PreserveSig] int GetAdjacentDesktop(IVirtualDesktop from, int direction, out IVirtualDesktop d);
+    [PreserveSig] int SwitchDesktop(IVirtualDesktop d);
 }
 
 [ComImport, Guid("1841C6D7-4F9D-42C0-AF41-8747538F10E5"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -92,6 +94,23 @@ static class WindowMover
 
     public static bool Move(IntPtr hwnd, Guid desktopId)
     {
+        return WithDesktop(desktopId, delegate (IVirtualDesktop desk)
+        {
+            IntPtr view;
+            if (views.GetViewForHwnd(hwnd, out view) != 0 || view == IntPtr.Zero) return false;
+            try { return vdmi.MoveViewToDesktop(view, desk) == 0; }
+            finally { Marshal.Release(view); }
+        });
+    }
+
+    // Shows a desktop right away, without passing through the ones in between.
+    public static bool Switch(Guid desktopId)
+    {
+        return WithDesktop(desktopId, delegate (IVirtualDesktop desk) { return vdmi.SwitchDesktop(desk) == 0; });
+    }
+
+    static bool WithDesktop(Guid desktopId, Func<IVirtualDesktop, bool> action)
+    {
         for (int attempt = 0; attempt < 2; attempt++)
         {
             if (!Init()) return false;
@@ -107,11 +126,7 @@ static class WindowMover
                     if (arr.GetAt(i, ref vdIid, out d) != 0) continue;
                     var desk = (IVirtualDesktop)d;
                     Guid id; desk.GetId(out id);
-                    if (id != desktopId) continue;
-                    IntPtr view;
-                    if (views.GetViewForHwnd(hwnd, out view) != 0 || view == IntPtr.Zero) return false;
-                    try { return vdmi.MoveViewToDesktop(view, desk) == 0; }
-                    finally { Marshal.Release(view); }
+                    if (id == desktopId) return action(desk);
                 }
                 return false;
             }
@@ -130,6 +145,8 @@ static class Native
     [DllImport("user32.dll")] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT r);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern IntPtr GetShellWindow();
     [DllImport("user32.dll")] public static extern IntPtr GetDesktopWindow();
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr hWnd, StringBuilder sb, int max);
@@ -1352,6 +1369,9 @@ class Bar : Form
         ReadDesktops();
         int delta = target - current;
         if (delta == 0) return;
+        // Win+Ctrl+arrow only moves one desktop at a time, so longer jumps go straight to the target.
+        // If the internal API is unavailable, fall back to stepping with the shortcut.
+        if (Math.Abs(delta) > 1 && JumpTo(target)) return;
         switching = true;
         byte key = delta > 0 ? VK_RIGHT : VK_LEFT;
         int steps = Math.Abs(delta);
@@ -1370,6 +1390,20 @@ class Bar : Form
         t.Start();
         current = target; // highlight right away; Tick confirms from the registry
         Redraw();
+    }
+
+    bool JumpTo(int target)
+    {
+        // Take the focus off the old desktop's window first; otherwise it keeps the keyboard while hidden.
+        Native.SetForegroundWindow(Native.GetShellWindow());
+        if (!WindowMover.Switch(desktops[target])) return false;
+        current = target;
+        ReadWindows();
+        if (target < windowsPerDesktop.Count)
+            foreach (var w in windowsPerDesktop[target]) // front to back
+                if (!Native.IsIconic(w.Hwnd)) { Native.SetForegroundWindow(w.Hwnd); break; }
+        Redraw();
+        return true;
     }
 
     // ---------- Drawing: per-pixel alpha, the monitors sit on the taskbar ----------
